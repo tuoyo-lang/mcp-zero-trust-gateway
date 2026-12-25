@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mcp_gateway}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-mcp_gateway}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mcp_gateway} -d ${POSTGRES_DB:-mcp_gateway}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      GATEWAY_AUDIENCE: ${GATEWAY_AUDIENCE:-https://mcp-zero-trust-gateway.local}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      MCP_JWT_SECRET: ${MCP_JWT_SECRET:?Set MCP_JWT_SECRET in .env (>=16 chars)}
+      AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:-}
+      DRY_RUN_MODE: ${DRY_RUN_MODE:-false}
+      KILL_SWITCH_ACTIVE: ${KILL_SWITCH_ACTIVE:-false}
+      EXECUTION_ADAPTER: ${EXECUTION_ADAPTER:-dry_run_adapter}
+      MAX_PAYLOAD_BYTES: ${MAX_PAYLOAD_BYTES:-262144}
+      UPSTREAM_TIMEOUT_SECONDS: ${UPSTREAM_TIMEOUT_SECONDS:-10.0}
+      HITL_TTL_SECONDS: ${HITL_TTL_SECONDS:-900}
+    volumes:
+      - ./data:/app/data
+
+volumes:
+  pg_data:
+  redis_data:

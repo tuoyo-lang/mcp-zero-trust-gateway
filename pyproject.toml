@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-zero-trust-gateway"
+version = "0.4.0"
+description = "Zero-trust Remote MCP Streamable HTTP governance proxy with Code Mode, single-use HITL checkpoints, and HMAC-SHA256 audit anchoring."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.14.0,<3.0.0",
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.32.0,<1.0.0",
+    "httpx>=0.28.0,<1.0.0",
+    "PyJWT>=2.10.0,<3.0.0",
+    "sqlalchemy>=2.0.36,<3.0.0",
+    "alembic>=1.14.0,<2.0.0",
+    "redis>=5.2.0,<6.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0,<9.0.0",
+    "pytest-asyncio>=0.24.0,<1.0.0",
+    "hypothesis>=6.120.0,<7.0.0",
+    "mypy>=1.14.0,<2.0.0",
+    "ruff>=0.8.0,<1.0.0",
+    "httpx2>=2.18.2",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_zero_trust_gateway"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+"benchmarks/**" = ["S101", "S105", "S106"]
+"evals/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
